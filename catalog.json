@@ -1,0 +1,116 @@
+[
+  {
+    "id": "PQ-001",
+    "title": "Recover the P2MR path depth",
+    "track": "BIP 360",
+    "kind": "Lean proof",
+    "summary": "Show that a valid control-block length identifies exactly one Merkle path depth.",
+    "scope": "Draft BIP 360 encodes one control byte followed by 32 bytes per sibling, up to 128 siblings. Prove uniqueness of the depth in this length encoding. Hashes and script execution are outside this model.",
+    "sourceTitle": "BIP 360 · Pay-to-Merkle-Root",
+    "sourceUrl": "https://github.com/bitcoin/bips/blob/78255e0eb44953ad8d2541b87e0e492a10b63e09/bip-0360.mediawiki#specification",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (a b : Nat) (ha : a ≤ 128) (hb : b ≤ 128)\n    (sameLength : 1 + 32 * a = 1 + 32 * b) : a = b"
+    }
+  },
+  {
+    "id": "PQ-002",
+    "title": "Order the migration phases",
+    "track": "BIP 361",
+    "kind": "Lean proof",
+    "summary": "Prove that a block under Phase B has already crossed the Phase A threshold.",
+    "scope": "BIP 361 is a draft migration proposal. Model its two thresholds as strictly ordered heights along one chain. The result applies to any such schedule and assumes no mainnet activation date.",
+    "sourceTitle": "BIP 361 · Migration and legacy signature sunset",
+    "sourceUrl": "https://github.com/bitcoin/bips/blob/78255e0eb44953ad8d2541b87e0e492a10b63e09/bip-0361.mediawiki#specification",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (phaseA phaseB height : Nat)\n    (ordered : phaseA < phaseB) (phaseBReached : phaseB ≤ height) :\n    phaseA < height"
+    }
+  },
+  {
+    "id": "PQ-003",
+    "title": "Separate SHRINCS signing counters",
+    "track": "SHRINCS",
+    "kind": "Lean proof",
+    "summary": "Show that two sequential reservations under one key cannot issue the same counter.",
+    "scope": "Represent a sequence of stateful signatures by two adjacent ranges. The second begins when the first ends. Prove the counters differ for any position inside each range. The model assumes durable, serialized updates and covers counter allocation only.",
+    "sourceTitle": "SHRINCS draft · On managing state",
+    "sourceUrl": "https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md#on-managing-state",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (base firstSize secondSize i j : Nat)\n    (firstIndex : i < firstSize) (secondIndex : j < secondSize) :\n    base + i ≠ (base + firstSize) + j"
+    }
+  },
+  {
+    "id": "PQ-004",
+    "title": "Fit a SHRINCS authentication path",
+    "track": "SHRINCS",
+    "kind": "Parameters",
+    "summary": "Find a balanced tree depth with 1,024 signing leaves or more and at most 160 bytes of sibling hashes per path.",
+    "scope": "Use a balanced FXMSS tree with 16-byte hash nodes. For this exercise, choose a depth from 1 to 16. The 160-byte limit is a board research constraint on sibling hashes alone. Other signature fields and key generation costs are outside the budget.",
+    "sourceTitle": "SHRINCS draft · Balanced FXMSS trees",
+    "sourceUrl": "https://github.com/SHRINCS/shrincs-bip/blob/ab78e53e09736576adc53a76a0e6aa0efbc8b6b7/SHRINCS.md#fxmss_shape_balanced",
+    "parameters": ["depth"],
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission :\n    1 ≤ depth ∧ depth ≤ 16 ∧ 1024 ≤ 2 ^ depth ∧ 16 * depth ≤ 160"
+    }
+  },
+  {
+    "id": "PQ-005",
+    "title": "Conserve value during a UTXO sweep",
+    "track": "UTXO migration",
+    "kind": "Lean proof",
+    "summary": "Account for every input satoshi across the migrated output, change, and fee.",
+    "scope": "Assume one migration transaction whose total input covers the destination amount and fee. Compute change in natural-number satoshis and prove the accounting identity. This models amounts only, with no claims about signing or relay policy.",
+    "sourceTitle": "Bitcoin developer guide · Transaction fees and change",
+    "sourceUrl": "https://developer.bitcoin.org/devguide/transactions.html#transaction-fees-and-change",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (input moved fee : Nat)\n    (funded : moved + fee ≤ input) :\n    moved + (input - moved - fee) + fee = input"
+    }
+  },
+  {
+    "id": "PQ-006",
+    "title": "Select the wallet checksum",
+    "track": "Wallets",
+    "kind": "Verified code",
+    "summary": "Implement a selector that chooses the right checksum family for every supported witness version.",
+    "scope": "Return true for Bech32m and false for Bech32. Prove the selector agrees with BIP 350 for witness versions 0 through 16, including version 2 used by the P2MR proposal. Address decoding and checksum computation are separate operations.",
+    "sourceTitle": "BIP 350 · Addresses for segregated witness outputs",
+    "sourceUrl": "https://github.com/bitcoin/bips/blob/78255e0eb44953ad8d2541b87e0e492a10b63e09/bip-0350.mediawiki#addresses-for-segregated-witness-outputs",
+    "code": {"name": "candidate", "args": ["version"], "returns": "Bool"},
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (version : Nat) (supported : version ≤ 16) :\n    candidate version = true ↔ 1 ≤ version"
+    }
+  },
+  {
+    "id": "PQ-007",
+    "title": "Bound the lock-in window",
+    "track": "Activation",
+    "kind": "Lean proof",
+    "summary": "Prove that every block in a locked-in period precedes the first active block.",
+    "scope": "Use the 2,016-block lock-in period described in BIP 9. Index blocks from zero within a period. This is a reference model for comparing activation designs. The task assigns no deployment mechanism to either post-quantum proposal.",
+    "sourceTitle": "BIP 9 · Version bits with timeout and delay",
+    "sourceUrl": "https://github.com/bitcoin/bips/blob/78255e0eb44953ad8d2541b87e0e492a10b63e09/bip-0009.mediawiki#state-transitions",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (period offset : Nat) (inside : offset < 2016) :\n    2016 * period + offset < 2016 * (period + 1)"
+    }
+  },
+  {
+    "id": "PQ-008",
+    "title": "Check the P2MR witness minimum",
+    "track": "BIP 360",
+    "kind": "Lean proof",
+    "summary": "Prove that removing an eligible annex preserves the two-item witness minimum.",
+    "scope": "BIP 360 removes a tagged annex only when the original witness has at least three items. Represent this step as removing zero or one item. Prove the size test agrees before and after the step, including one-item witnesses.",
+    "sourceTitle": "BIP 360 · Witness validation",
+    "sourceUrl": "https://github.com/bitcoin/bips/blob/78255e0eb44953ad8d2541b87e0e492a10b63e09/bip-0360.mediawiki#specification",
+    "lean": {
+      "prelude": "",
+      "statement": "theorem submission (items removed : Nat) (single : removed ≤ 1)\n    (eligible : removed = 1 → 3 ≤ items) :\n    2 ≤ items - removed ↔ 2 ≤ items"
+    }
+  }
+]

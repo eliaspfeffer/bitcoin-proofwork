@@ -1,0 +1,36 @@
+name: Check proof submissions
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: proofwork-checker
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - name: Check out the trusted checker and catalog
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check for work
+        id: queue
+        env:
+          BOARD_URL: ${{ vars.BOARD_URL }}
+          CHECKER_TOKEN: ${{ secrets.CHECKER_TOKEN }}
+        run: python3 checker/consumer.py --pending
+      - name: Install pinned Lean
+        if: steps.queue.outputs.pending == 'true'
+        run: bash checker/install-linux.sh
+      - name: Verify submissions
+        if: steps.queue.outputs.pending == 'true'
+        env:
+          BOARD_URL: ${{ vars.BOARD_URL }}
+          CHECKER_TOKEN: ${{ secrets.CHECKER_TOKEN }}
+          CHECKER_DOCKER_IMAGE: proofwork-lean:4.8.0
+        run: python3 checker/consumer.py
