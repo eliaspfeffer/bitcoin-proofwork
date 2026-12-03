@@ -16,7 +16,7 @@ class NoRedirect(request.HTTPRedirectHandler):
 def api(endpoint, body):
     base = os.environ["BOARD_URL"].rstrip("/")
     url = parse.urlsplit(base)
-    if url.scheme != "https" or not url.netloc or url.username or url.password or url.search or url.fragment:
+    if url.scheme != "https" or not url.netloc or url.username or url.password or url.query or url.fragment:
         raise RuntimeError("BOARD_URL must be an HTTPS URL for the board.")
     req = request.Request(base + "/api/checker/" + endpoint, method="POST",
                           headers={"Authorization": "Bearer " + os.environ["CHECKER_TOKEN"],
