@@ -87,7 +87,11 @@ def arithmetic(expression, args):
 
 
 def source_for(task, artifact):
-    if not isinstance(artifact, str) or not 1 <= len(artifact.encode()) <= MAX_BYTES:
+    try:
+        size = len(artifact.encode()) if isinstance(artifact, str) else 0
+    except UnicodeEncodeError:
+        raise InvalidArtifact("Supply valid UTF-8 text.") from None
+    if not 1 <= size <= MAX_BYTES:
         raise InvalidArtifact("The artifact must be 1–16384 UTF-8 bytes.")
     definition = ""
     if task["kind"] == "Lean proof":
@@ -95,7 +99,7 @@ def source_for(task, artifact):
     else:
         try:
             data = json.loads(artifact, object_pairs_hook=strict_object)
-        except (json.JSONDecodeError, RecursionError):
+        except (ValueError, RecursionError):
             raise InvalidArtifact("Submit a valid JSON object with the documented fields.") from None
         if not isinstance(data, dict):
             raise InvalidArtifact("Submit a JSON object.")
@@ -186,7 +190,7 @@ def verify(task_id, artifact):
         # Docker/OS failure is infrastructure failure, not a proof rejection.
         if proc.returncode < 0 or proc.returncode >= 125 or "error:" not in proc.stdout:
             return "error", "The Lean process could not finish checking this submission."
-        diagnostic = proc.stdout.partition("error:")[2].strip().split("\n\n")[0][:650]
+        diagnostic = proc.stdout.partition("error:")[2].strip().split("\n\n")[0].split("\n'submission'")[0][:650]
         return "rejected", diagnostic or "Lean could not prove the fixed task statement."
     if "warning:" in proc.stdout:
         return "rejected", "Lean emitted a warning while checking the proof."
